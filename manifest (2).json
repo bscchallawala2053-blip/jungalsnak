@@ -1,0 +1,13 @@
+{
+  "background_color": "#111111",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Jungalsnak",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Snake",
+  "start_url": "/",
+  "theme_color": "#111111",
+  "description": "Play the classic Jungal Snake game",
+  "id": "https://jungalsnak.netlify.app/"
+}
