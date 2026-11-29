@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Jungle Snake Ultimate</title>
+<style>
+* {
+  margin: 0; padding: 0; box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+body {
+  padding: 5px;
+  background: linear-gradient(135deg, #0d3b1e, #061f0f);
+  font-family: Arial, sans-serif;
+  text-align: center;
+  color: white;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+h1 {
+  color: #ffd700; font-size: 18px; margin-bottom: 5px;
+  text-shadow: 2px 2px 4px #000;
+}
+.info {
+  display: inline-block; background: rgba(0,0,0,0.6);
+  padding: 4px 8px; margin: 2px; border-radius: 6px;
+  font-size: 12px; border: 1px solid #ffd700;
+}
+
+canvas {
+  background: #3d6b1f;
+  border: 4px solid #8b4513; 
+  border-radius: 10px;
+  display: block;
+  margin: 10px auto;
+  width: 90vw;
+  max-width: 500px;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  touch-action: none;
+  box-shadow: 0 0 20px rgba(0,0,0,0.7);
+}
+
+button {
+  padding: 8px 15px; font-size: 14px; background: #4CAF50;
+  color: white; border: none; border-radius: 8px;
+  cursor: pointer; font-weight: bold; margin: 3px;
+  touch-action: manipulation;
+}
+button:active { background: #45a049; transform: scale(0.95); }
+.top-controls {
+  margin: 5px 0; display: flex; justify-content: center;
+  gap: 5px; flex-wrap: wrap;
+}
+.top-controls button { padding: 6px 12px; font-size: 12px; }
+
+.control-selector {
+  margin: 8px 0; background: rgba(0,0,0,0.5);
+  padding: 8px; border-radius: 10px; display: inline-block;
+}
+.control-selector button {
+  padding: 8px 15px; font-size: 16px; margin: 0 3px;
+  background: #555; border: 2px solid #888;
+}
+.control-selector button.active {
+  background: #ffd700; color: #000; border-color: #ffaa00;
+  box-shadow: 0 0 10px rgba(255,215,0,0.5);
+}
+.speed-control {
+  margin: 5px 0; background: rgba(0,0,0,0.5);
+  padding: 6px; border-radius: 8px; display: inline-block;
+}
+.speed-control label { font-size: 12px; margin-right: 5px; }
+.speed-control input {
+  width: 50px; padding: 3px; font-size: 12px;
+  border: 1px solid #ffd700; border-radius: 4px;
+  background: rgba(255,255,255,0.9);
+}
+
+.joystick-container {
+  margin: 10px auto; display: none; justify-content: center;
+}
+.joystick-container.show { display: flex; }
+.joystick-base {
+  width: 120px; height: 120px;
+  background: radial-gradient(circle, rgba(255,215,0,0.2), rgba(255,215,0,0.1));
+  border: 3px solid #ffd700; border-radius: 50%;
+  position: relative; touch-action: none;
+}
+.joystick-stick {
+  width: 50px; height: 50px;
+  background: linear-gradient(145deg, #ffd700, #ffaa00);
+  border: 3px solid #8b4513; border-radius: 50%;
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+}
+
+.bonus-alert, .shield-alert {
+  position: fixed; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 10px 20px; border-radius: 10px;
+  font-size: 18px; font-weight: bold;
+  display: none; z-index: 100;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+  animation: popIn 0.3s;
+}
+.bonus-alert { background: rgba(255, 215, 0, 0.95); color: #000; border: 3px solid #ff8800; }
+.shield-alert { background: rgba(0, 150, 255, 0.95); color: #fff; border: 3px solid #00ffff; }
+
+@keyframes popIn {
+  0% { transform: translate(-50%, -50%) scale(0); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+.pause-overlay {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.85); display: none;
+  align-items: center; justify-content: center;
+  z-index: 200; flex-direction: column;
+}
+.pause-overlay.show { display: flex; }
+.pause-text { font-size: 48px; color: #ffd700; margin-bottom: 20px; text-shadow: 3px 3px 6px #000; }
+.pause-overlay button { padding: 15px 40px; font-size: 20px; background: #4CAF50; margin: 10px; }
+
+@media (max-width: 600px) {
+  h1 { font-size: 16px; }
+  .info { font-size: 11px; padding: 3px 6px; }
+  canvas { width: 95vw; max-width: 400px; }
+  .joystick-base { width: 100px; height: 100px; }
+  .joystick-stick { width: 40px; height: 40px; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  canvas { width: 60vw; max-width: 350px; }
+}
+</style>
+</head>
+<body>
+
+<h1>🐍 JUNGLE SNAKE ULTIMATE 🌴</h1>
+
+<div class="info">🏆 <span id="score">0</span></div>
+<div class="info">👑 Best: <span id="highScore">0</span></div>
+<div class="info">🎯 <span id="stage">1</span>/10</div>
+<div class="info">❤️ <span id="lives">3</span></div>
+
+<div class="top-controls">
+  <button id="startBtn" onclick="startGame()">▶ START</button>
+  <button id="pauseBtn" onclick="togglePause()">⏸ PAUSE</button>
+  <button id="musicBtn" onclick="toggleMusic()">🔊 MUSIC</button>
+</div>
+
+<div class="control-selector">
+  <button id="mouseBtn" onclick="setControlMode('mouse')">🖱️</button>
+  <button id="keyboardBtn" onclick="setControlMode('keyboard')">⌨️</button>
+  <button id="joystickBtn" class="active" onclick="setControlMode('joystick')">🕹️</button>
+</div>
+
+<div class="speed-control">
+  <label>⚡</label>
+  <input type="number" id="speedInput" value="250" min="50" max="500" step="50">
+  <button onclick="updateSpeed()">SET</button>
+</div>
+
+<canvas id="gameCanvas" width="400" height="400"></canvas>
+
+<div class="joystick-container show" id="joystickContainer">
+  <div class="joystick-base" id="joystickBase">
+    <div class="joystick-stick" id="joystickStick"></div>
+  </div>
+</div>
+
+<div class="bonus-alert" id="bonusAlert">⭐ +20 ⭐</div>
+<div class="shield-alert" id="shieldAlert">🛡️ SHIELD ON! 🛡️</div>
+
+<div class="pause-overlay" id="pauseOverlay">
+  <div class="pause-text">⏸ PAUSED</div>
+  <button onclick="togglePause()">▶ RESUME</button>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const gridSize = 20;
+const COLS = 20, ROWS = 20;
+
+let snake = [], direction = {x: 1, y: 0}, nextDirection = {x: 1, y: 0};
+let prey = {}, bonus = null, shieldItem = null;
+let predators = [], rocks = [];
+let score = 0, stage = 1, lives = 3;
+let gameRunning = false, gamePaused = false, gameSpeed = 250;
+let bonusTimer = 0, shieldTimer = 0, shieldActive = false;
+let controlMode = 'joystick';
+let highScore = localStorage.getItem('jungleSnakeHighScore') || 0;
+document.getElementById('highScore').textContent = highScore;
+
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx, musicPlaying = false;
+
+function initAudio() { if (!audioCtx) audioCtx = new AudioCtx(); }
+
+function playSound(freq, duration, type='sine') {
+  try {
+    initAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + duration);
+  } catch(e) {}
+}
+
+function startBackgroundMusic() {
+  if (!audioCtx || musicPlaying) return;
+  musicPlaying = true;
+  document.getElementById('musicBtn').textContent = '🔇 MUTE';
+  const notes = [262, 294, 330, 349, 392, 349, 330, 294];
+  let noteIndex = 0;
+  function playNote() {
+    if (!musicPlaying) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = notes[noteIndex];
+    gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+    noteIndex = (noteIndex + 1) % notes.length;
+    setTimeout(playNote, 400);
+  }
+  playNote();
+}
+
+function stopBackgroundMusic() {
+  musicPlaying = false;
+  document.getElementById('musicBtn').textContent = '🔊 MUSIC';
+}
+
+function toggleMusic() { 
+  initAudio();
+  musicPlaying ? stopBackgroundMusic() : startBackgroundMusic(); 
+}
+
+function togglePause() {
+  if (!gameRunning) return;
+  gamePaused = !gamePaused;
+  const overlay = document.getElementById('pauseOverlay');
+  if (gamePaused) {
+    overlay.classList.add('show');
+    document.getElementById('pauseBtn').textContent = '▶ PLAY';
+  } else {
+    overlay.classList.remove('show');
+    document.getElementById('pauseBtn').textContent = '⏸ PAUSE';
+    gameLoop();
+  }
+}
+
+function setControlMode(mode) {
+  controlMode = mode;
+  document.getElementById('mouseBtn').classList.toggle('active', mode === 'mouse');
+  document.getElementById('keyboardBtn').classList.toggle('active', mode === 'keyboard');
+  document.getElementById('joystickBtn').classList.toggle('active', mode === 'joystick');
+  document.getElementById('joystickContainer').classList.toggle('show', mode === 'joystick');
+}
+
+function initGame() {
+  snake = [{x: 10, y: 10}];
+  direction = {x: 1, y: 0}; nextDirection = {x: 1, y: 0};
+  score = 0; stage = 1; lives = 3;
+  gameSpeed = parseInt(document.getElementById('speedInput').value) || 250;
+  bonus = null; bonusTimer = 0;
+  shieldItem = null; shieldTimer = 0; shieldActive = false;
+  rocks = [];
+  gamePaused = false;
+  spawnPrey(); spawnPredators(); spawnRocks();
+  updateUI();
+}
+
+function isOccupied(x, y) {
+  return snake.some(s => s.x === x && s.y === y) ||
+         (prey && prey.x === x && prey.y === y) ||
+         (bonus && bonus.x === x && bonus.y === y) ||
+         (shieldItem && shieldItem.x === x && shieldItem.y === y) ||
+         predators.some(p => p.x === x && p.y === y) ||
+         rocks.some(r => r.x === x && r.y === y);
+}
+
+function getRandomPos() {
+  let pos, tries = 0;
+  do {
+    pos = {x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS)};
+    tries++;
+    if (tries > 100) break;
+  } while (isOccupied(pos.x, pos.y));
+  return pos;
+}
+
+function spawnPrey() { prey = getRandomPos(); }
+function spawnBonus() { bonus = getRandomPos(); bonusTimer = 60; }
+function spawnShield() { shieldItem = getRandomPos(); shieldTimer = 80; }
+
+function spawnPredators() {
+  predators = [];
+  for (let i = 0; i < stage; i++) {
+    let p = getRandomPos();
+    p.dir = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}][Math.floor(Math.random()*4)];
+    predators.push(p);
+  }
+}
+
+function spawnRocks() {
+  rocks = [];
+  const rockCount = Math.min(stage - 1, 5);
+  for (let i = 0; i < rockCount; i++) {
+    rocks.push(getRandomPos());
+  }
+}
+
+function updateUI() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('stage').textContent = stage;
+  document.getElementById('lives').textContent = lives;
+}
+
+function changeDirection(dir) {
+  if (!gameRunning || gamePaused) return;
+  if (dir.x === -direction.x && dir.y === -direction.y) return;
+  nextDirection = dir; direction = dir;
+}
+
+const joystickBase = document.getElementById('joystickBase');
+const joystickStick = document.getElementById('joystickStick');
+let joystickActive = false, joystickCenterX = 0, joystickCenterY = 0;
+
+joystickBase.addEventListener('touchstart', function(e) {
+  e.preventDefault(); joystickActive = true;
+  const rect = joystickBase.getBoundingClientRect();
+  joystickCenterX = rect.left + rect.width / 2;
+  joystickCenterY = rect.top + rect.height / 2;
+  handleJoystickMove(e.touches[0].clientX, e.touches[0].clientY);
+});
+joystickBase.addEventListener('touchmove', function(e) {
+  e.preventDefault();
+  if (joystickActive) handleJoystickMove(e.touches[0].clientX, e.touches[0].clientY);
+});
+joystickBase.addEventListener('touchend', function(e) {
+  e.preventDefault(); joystickActive = false;
+  joystickStick.style.transform = 'translate(-50%, -50%)';
+});
+
+joystickBase.addEventListener('mousedown', function(e) {
+  joystickActive = true;
+  const rect = joystickBase.getBoundingClientRect();
+  joystickCenterX = rect.left + rect.width / 2;
+  joystickCenterY = rect.top + rect.height / 2;
+  handleJoystickMove(e.clientX, e.clientY);
+});
+document.addEventListener('mousemove', function(e) {
+  if (joystickActive && controlMode === 'joystick') {
+    handleJoystickMove(e.clientX, e.clientY);
+  }
+});
+document.addEventListener('mouseup', function(e) {
+  if (joystickActive) {
+    joystickActive = false;
+    joystickStick.style.transform = 'translate(-50%, -50%)';
+  }
+});
+
+function handleJoystickMove(touchX, touchY) {
+  const deltaX = touchX - joystickCenterX;
+  const deltaY = touchY - joystickCenterY;
+  const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+  const maxDistance = 35;
+  let stickX = deltaX, stickY = deltaY;
+  if (distance > maxDistance) {
+    stickX = (deltaX / distance) * maxDistance;
+    stickY = (deltaY / distance) * maxDistance;
+  }
+  joystickStick.style.transform = `translate(calc(-50% + ${stickX}px), calc(-50% + ${stickY}px))`;
+  
+  if (distance > 15) {
+    const angle = Math.atan2(deltaY, deltaX);
+    if (angle >= -Math.PI/4 && angle < Math.PI/4) changeDirection({x: 1, y: 0});
+    else if (angle >= Math.PI/4 && angle < 3*Math.PI/4) changeDirection({x: 0, y: 1});
+    else if (angle >= -3*Math.PI/4 && angle < -Math.PI/4) changeDirection({x: 0, y: -1});
+    else changeDirection({x: -1, y: 0});
+  }
+}
+
+let mouseX = 200, mouseY = 200;
+canvas.addEventListener('mousemove', function(e) {
+  if (controlMode !== 'mouse') return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  mouseX = (e.clientX - rect.left) * scaleX;
+  mouseY = (e.clientY - rect.top) * scaleY;
+  const head = snake[0];
+  const dx = Math.floor(mouseX / gridSize) - head.x;
+  const dy = Math.floor(mouseY / gridSize) - head.y;
+  if (dx === 0 && dy === 0) return;
+  let newDir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? {x:1,y:0} : {x:-1,y:0}) : (dy > 0 ? {x:0,y:1} : {x:0,y:-1});
+  if (!(newDir.x === -direction.x && newDir.y === -direction.y)) changeDirection(newDir);
+});
+
+function update() {
+  let head = {x: snake[0].x + direction.x, y: snake[0].y + direction.y};
+
+  if (head.x < 0) head.x = COLS - 1; else if (head.x >= COLS) head.x = 0;
+  if (head.y < 0) head.y = ROWS - 1; else if (head.y >= ROWS) head.y = 0;
+
+  let collision = snake.some(s => s.x === head.x && s.y === head.y) ||
+                  predators.some(p => p.x === head.x && p.y === head.y) ||
+                  rocks.some(r => r.x === head.x && r.y === head.y);
+
+  if (collision) {
+    if (shieldActive) {
+      shieldActive = false;
+      playSound(400, 0.2, 'sine');
+      return; 
+    }
+    playSound(200, 0.3, 'sawtooth');
+    lives--; updateUI();
+    if (lives <= 0) {
+      gameRunning = false; stopBackgroundMusic();
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem('jungleSnakeHighScore', highScore);
+        document.getElementById('highScore').textContent = highScore;
+      }
+      alert('💀 Game Over! Score: ' + score + '\n👑 Best: ' + highScore);
+      return;
+    }
+    snake = [{x: 10, y: 10}]; direction = {x: 1, y: 0}; nextDirection = {x: 1, y: 0};
+    spawnPredators();
+    return;
+  }
+
+  snake.unshift(head);
+
+  if (head.x === prey.x && head.y === prey.y) {
+    score += 10; playSound(800, 0.1, 'square');
+    spawnPrey();
+    if (!bonus && Math.random() < 0.3) spawnBonus();
+    if (!shieldItem && Math.random() < 0.15) spawnShield();
+    if (score % 50 === 0 && stage < 10) {
+      stage++; gameSpeed = Math.max(100, gameSpeed - 10);
+      spawnPredators(); spawnRocks();
+      playSound(1200, 0.2, 'triangle');
+    }
+  } else if (bonus && head.x === bonus.x && head.y === bonus.y) {
+    score += 20; playSound(1000, 0.15, 'square');
+    document.getElementById('bonusAlert').style.display = 'block';
+    setTimeout(() => document.getElementById('bonusAlert').style.display = 'none', 800);
+    bonus = null; bonusTimer = 0;
+  } else if (shieldItem && head.x === shieldItem.x && head.y === shieldItem.y) {
+    shieldActive = true; shieldTimer = 100;
+    playSound(600, 0.2, 'sine');
+    document.getElementById('shieldAlert').style.display = 'block';
+    setTimeout(() => document.getElementById('shieldAlert').style.display = 'none', 1000);
+    shieldItem = null;
+  } else {
+    snake.pop();
+  }
+
+  if (bonus) { bonusTimer--; if (bonusTimer <= 0) bonus = null; }
+  if (shieldItem) { shieldTimer--; if (shieldTimer <= 0) shieldItem = null; }
+  if (shieldActive) { shieldTimer--; if (shieldTimer <= 0) shieldActive = false; }
+
+  predators.forEach(p => {
+    if (Math.random() < 0.3) p.dir = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}][Math.floor(Math.random()*4)];
+    let nx = p.x + p.dir.x, ny = p.y + p.dir.y;
+    if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS || rocks.some(r => r.x === nx && r.y === ny)) {
+      p.dir = {x: -p.dir.x, y: -p.dir.y};
+    } else {
+      p.x = nx; p.y = ny;
+    }
+  });
+
+  updateUI();
+}
+
+function draw() {
+  // ✅ NO CHECKER PATTERN - Clean background
+  ctx.fillStyle = '#3d6b1f';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // ✅ BIGGER & CLEARER EMOJIS
+  ctx.font = '22px Arial'; 
+  ctx.textAlign = 'center'; 
+  ctx.textBaseline = 'middle';
+
+  // Rocks
+  rocks.forEach(r => ctx.fillText('🪨', r.x * gridSize + gridSize/2, r.y * gridSize + gridSize/2));
+  
+  // Prey (Rabbit)
+  ctx.fillText('🐇', prey.x * gridSize + gridSize/2, prey.y * gridSize + gridSize/2);
+  
+  // Bonus (Star)
+  if (bonus) {
+    if (bonusTimer > 10 || Math.floor(bonusTimer / 3) % 2 === 0) {
+      ctx.fillText('⭐', bonus.x * gridSize + gridSize/2, bonus.y * gridSize + gridSize/2);
+    }
+  }
+  
+  // Shield
+  if (shieldItem) {
+    if (shieldTimer > 10 || Math.floor(shieldTimer / 3) % 2 === 0) {
+      ctx.fillText('🛡️', shieldItem.x * gridSize + gridSize/2, shieldItem.y * gridSize + gridSize/2);
+    }
+  }
+
+  // Predators (Eagles)
+  predators.forEach(p => ctx.fillText('🦅', p.x * gridSize + gridSize/2, p.y * gridSize + gridSize/2));
+
+  // ✅ BIGGER & CLEARER SNAKE
+  snake.forEach((s, i) => {
+    if (i === 0) {
+      // Snake Head
+      if (shieldActive) {
+        ctx.shadowColor = '#00ffff'; 
+        ctx.shadowBlur = 20;
+      }
+      ctx.fillText('🐍', s.x * gridSize + gridSize/2, s.y * gridSize + gridSize/2);
+      ctx.shadowBlur = 0;
+    } else {
+      // Snake Body - BIGGER segments
+      ctx.fillStyle = shieldActive ? '#00ffff' : '#00ff00';
+      ctx.fillRect(s.x * gridSize + 3, s.y * gridSize + 3, 14, 14);
+      
+      // Body pattern
+      ctx.fillStyle = shieldActive ? '#0088ff' : '#00cc00';
+      ctx.fillRect(s.x * gridSize + 5, s.y * gridSize + 5, 4, 4);
+      ctx.fillRect(s.x * gridSize + 11, s.y * gridSize + 11, 4, 4);
+    }
+  });
+}
+
+function gameLoop() {
+  if (!gameRunning || gamePaused) return;
+  update(); draw();
+  setTimeout(gameLoop, gameSpeed);
+}
+
+function startGame() {
+  initAudio(); initGame(); gameRunning = true;
+  startBackgroundMusic(); gameLoop();
+}
+
+function updateSpeed() {
+  const newSpeed = parseInt(document.getElementById('speedInput').value);
+  if (newSpeed >= 50 && newSpeed <= 500) {
+    gameSpeed = newSpeed;
+    alert('✅ Speed set to ' + newSpeed + 'ms');
+  } else {
+    alert('❌ Speed 50-500 ke beech honi chahiye!');
+  }
+}
+
+document.addEventListener('keydown', function(e) {
+  if (!gameRunning || gamePaused) return;
+  if (e.key === 'ArrowUp' && direction.y === 0) changeDirection({x: 0, y: -1});
+  else if (e.key === 'ArrowDown' && direction.y === 0) changeDirection({x: 0, y: 1});
+  else if (e.key === 'ArrowLeft' && direction.x === 0) changeDirection({x: -1, y: 0});
+  else if (e.key === 'ArrowRight' && direction.x === 0) changeDirection({x: 1, y: 0});
+  else if (e.key === ' ' || e.key === 'p') togglePause();
+});
+</script>
+</body>
+</html>
