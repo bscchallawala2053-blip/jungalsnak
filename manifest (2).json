@@ -2,7 +2,7 @@
   "background_color": "#111111",
   "dir": "ltr",
   "display": "standalone",
-  "name": "Jungalsnak",
+  "name": "Jungalsnake",
   "orientation": "any",
   "scope": "/",
   "short_name": "Snake",
