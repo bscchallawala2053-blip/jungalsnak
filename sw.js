@@ -1,5 +1,4 @@
-
-const CACHE_NAME = "jungle-snake-v1";
+ CACHE_NAME = "jungle-snake-v1";
 
 self.addEventListener("install", event => {
   event.waitUntil(
